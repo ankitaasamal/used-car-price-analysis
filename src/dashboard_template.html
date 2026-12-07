@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What sets the price of a used car in Germany</title>
+<meta name="description" content="Analysis of 58,000+ AutoScout24 listings: what drives used-car prices in Germany, with a live price estimator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --paper: #eef1f2;      /* registration-document grey */
+  --panel: #ffffff;
+  --ink: #142233;        /* navy ink */
+  --ink-2: #4f5d6b;
+  --ink-3: #7a8692;
+  --rule: #d5dbe0;
+  --grid: #e7ebee;
+  --plate: #1d3f9e;      /* EU number-plate blue: UI accent */
+  --plate-ink: #ffffff;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894;   /* validated categorical slots 1-3 */
+  --up: #257de0; --down: #ec4647; --mid: #efefef; /* diverging pair */
+  --band: rgba(37,125,224,.14);
+  --focus: #1d3f9e;
+  --display: "Barlow Semi Condensed", "Bahnschrift", "Arial Narrow", system-ui, sans-serif;
+  --text: "Barlow", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --paper: #0f141a; --panel: #161c23; --ink: #e8edf2; --ink-2: #a7b2bd; --ink-3: #7d8994;
+    --rule: #2a333d; --grid: #222a33; --plate: #5b84e8; --plate-ink: #0f141a;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --up: #338ced; --down: #eb6263; --mid: #383838;
+    --band: rgba(51,140,237,.18); --focus: #8fb0ff;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f141a; --panel: #161c23; --ink: #e8edf2; --ink-2: #a7b2bd; --ink-3: #7d8994;
+  --rule: #2a333d; --grid: #222a33; --plate: #5b84e8; --plate-ink: #0f141a;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --up: #338ced; --down: #eb6263; --mid: #383838;
+  --band: rgba(51,140,237,.18); --focus: #8fb0ff;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--text);
+       font-variant-numeric: tabular-nums; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+
+/* ---------- masthead */
+.mast { padding: 34px 0 26px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+.mast h1 { font: 700 clamp(30px, 4.2vw, 50px)/1.02 var(--display); letter-spacing: -.01em; margin: 0; max-width: 16ch; }
+.mast p { margin: 10px 0 0; color: var(--ink-2); max-width: 60ch; }
+.mast .links { display: flex; gap: 10px; align-items: center; }
+.btn { font: 600 14px/1 var(--text); border: 1px solid var(--rule); background: var(--panel); color: var(--ink);
+       padding: 9px 13px; border-radius: 6px; cursor: pointer; text-decoration: none; }
+.btn:hover { border-color: var(--ink-3); }
+
+/* ---------- hero estimator */
+.hero { background: var(--panel); border: 1px solid var(--rule); border-radius: 14px; display: grid;
+        grid-template-columns: minmax(300px, 400px) 1fr; overflow: hidden; }
+.config { padding: 26px 26px 22px; border-right: 1px solid var(--rule); }
+.config h2 { font: 600 20px/1.2 var(--display); margin: 0 0 4px; }
+.config .hint { color: var(--ink-2); font-size: 14px; margin: 0 0 18px; }
+.field { margin-bottom: 14px; }
+.field label, .field .lbl { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+.field label output { font-weight: 500; color: var(--ink-2); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+select, input[type=number] { width: 100%; font: 500 15px var(--text); color: var(--ink); background: var(--paper);
+  border: 1px solid var(--rule); border-radius: 7px; padding: 9px 10px; }
+input[type=range] { width: 100%; accent-color: var(--plate); margin: 2px 0; }
+.seg { display: flex; border: 1px solid var(--rule); border-radius: 7px; overflow: hidden; }
+.seg button { flex: 1; white-space: nowrap; font: 500 14px var(--text); background: var(--paper); color: var(--ink-2); border: 0; padding: 8px 4px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--rule); }
+.seg button[aria-pressed=true] { background: var(--plate); color: var(--plate-ink); font-weight: 600; }
+
+.readout { padding: 26px 30px 22px; display: flex; flex-direction: column; }
+.plate { display: inline-flex; align-items: stretch; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden;
+         font: 600 18px/1 var(--display); letter-spacing: .02em; align-self: flex-start; background: #fff; color: #142233; }
+.plate .eu { background: #1d3f9e; color: #ffd400; font: 700 11px/1 var(--display); width: 26px; display: flex;
+             flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 0 5px; }
+.plate .eu::before { content: "★"; font-size: 10px; margin-bottom: auto; padding-top: 4px; letter-spacing: 0; }
+.plate .eu span { color: #fff; }
+.plate .txt { padding: 8px 12px 7px; }
+.price { font: 700 clamp(56px, 9vw, 112px)/.95 var(--display); letter-spacing: -.02em; margin: 18px 0 4px; }
+.price small { font-size: .38em; font-weight: 600; color: var(--ink-2); margin-left: 6px; letter-spacing: 0; }
+.range { color: var(--ink-2); font-size: 15px; margin: 0; }
+.range b { color: var(--ink); font-weight: 600; }
+.proj { margin-top: auto; padding-top: 18px; }
+.proj h3 { font: 600 15px/1.3 var(--text); margin: 0 0 2px; }
+.proj p { font-size: 13px; color: var(--ink-3); margin: 0 0 4px; }
+.why { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.why span { font-size: 13px; color: var(--ink-2); background: var(--paper); border-radius: 999px; padding: 4px 10px; }
+.why b { color: var(--ink); font-weight: 600; }
+
+/* ---------- sections */
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 22px 0 6px; border-top: 1px solid var(--rule); }
+.facts div { padding: 14px 18px 0 0; }
+.facts b { display: block; font: 600 28px/1.1 var(--display); }
+.facts span { color: var(--ink-2); font-size: 14px; }
+section.story { display: grid; grid-template-columns: 300px 1fr; gap: 40px; padding: 46px 0; border-top: 1px solid var(--rule); }
+.story > header h2 { font: 600 26px/1.12 var(--display); margin: 0 0 10px; letter-spacing: -.005em; }
+.story > header p { color: var(--ink-2); margin: 0 0 10px; font-size: 15.5px; }
+.story > header p strong { color: var(--ink); font-weight: 600; }
+.figure { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 18px 10px; min-width: 0; }
+.fig-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.fig-head h3 { font: 600 15px/1.3 var(--text); margin: 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.chart { width: 100%; position: relative; }
+.chart svg { display: block; width: 100%; overflow: visible; }
+.chart text { fill: var(--ink-2); font: 12px var(--text); }
+.chart .lab { fill: var(--ink); font-weight: 600; }
+.chart .axis line, .chart .grid line { stroke: var(--grid); }
+.chart .zero { stroke: var(--ink-3); }
+details.tbl { margin-top: 6px; font-size: 13px; }
+details.tbl summary { cursor: pointer; color: var(--ink-2); padding: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--ink-2); font-size: 13px; }
+.two-fig { display: grid; gap: 18px; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.tbl-scroll { overflow-x: auto; }
+.good { color: var(--up); font-weight: 600; }
+.muted { color: var(--ink-3); }
+.bar-cell { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; background: var(--s1); vertical-align: middle; margin-right: 8px; }
+.funnel-step { display: grid; grid-template-columns: 26px 1fr 90px; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.funnel-step .n { font: 600 14px var(--display); color: var(--ink-3); }
+.funnel-step .v { text-align: right; font-weight: 600; }
+
+#tip { position: fixed; pointer-events: none; z-index: 10; background: var(--ink); color: var(--paper); font-size: 13px; line-height: 1.4;
+       padding: 8px 10px; border-radius: 6px; opacity: 0; transition: opacity .12s; max-width: 260px; }
+#tip b { font-weight: 600; }
+footer { border-top: 1px solid var(--rule); padding: 30px 0 50px; color: var(--ink-2); font-size: 14px; display: grid; grid-template-columns: 300px 1fr; gap: 40px; }
+footer h2 { font: 600 20px var(--display); color: var(--ink); margin: 0; }
+footer p { margin: 0 0 10px; max-width: 75ch; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; }
+  .config { border-right: 0; border-bottom: 1px solid var(--rule); }
+  section.story, footer { grid-template-columns: 1fr; gap: 18px; }
+  .facts { grid-template-columns: repeat(2, 1fr); }
+  .split { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) { .wrap { padding: 0 16px; } .readout, .config { padding: 20px 18px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="tip" role="status"></div>
+<div class="wrap">
+  <div class="mast">
+    <div>
+      <h1>What sets the price of a used car in Germany</h1>
+      <p id="sub"></p>
+    </div>
+    <div class="links">
+      <button class="btn" id="theme" type="button">Dark mode</button>
+      <a class="btn" href="https://github.com/ankitaasamal/used-car-price-analysis">View code on GitHub</a>
+    </div>
+  </div>
+
+  <!-- HERO: live estimator -->
+  <div class="hero" id="estimator">
+    <form class="config" onsubmit="return false" aria-label="Configure a car">
+      <h2>Configure a car</h2>
+      <p class="hint">Change the spec and the market estimate updates instantly.</p>
+      <div class="row2">
+        <div class="field"><label for="f-brand">Brand</label><select id="f-brand"></select></div>
+        <div class="field"><label for="f-model">Model</label><select id="f-model"></select></div>
+      </div>
+      <div class="field"><label for="f-year">First registration <output id="o-year"></output></label>
+        <input type="range" id="f-year" min="2005" max="2023" step="1"></div>
+      <div class="field"><label for="f-km">Mileage <output id="o-km"></output></label>
+        <input type="range" id="f-km" min="0" max="250000" step="2500"></div>
+      <div class="field"><label for="f-ps">Power <output id="o-ps"></output></label>
+        <input type="range" id="f-ps" min="60" max="500" step="5"></div>
+      <div class="field"><span class="lbl">Fuel</span><div class="seg" id="f-fuel" role="group" aria-label="Fuel"></div></div>
+      <div class="field"><span class="lbl">Gearbox</span><div class="seg" id="f-gear" role="group" aria-label="Gearbox"></div></div>
+    </form>
+    <div class="readout" aria-live="polite">
+      <div class="plate" aria-hidden="true"><div class="eu"><span>D</span></div><div class="txt" id="plate"></div></div>
+      <div class="price" id="price"></div>
+      <p class="range" id="range"></p>
+      <div class="why" id="why"></div>
+      <div class="proj">
+        <h3>Expected value over the next five years</h3>
+        <p>Assumes 13,000 km a year, the median for German listings.</p>
+        <div class="chart" id="c-proj"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="facts" id="facts"></div>
+
+  <section class="story">
+    <header>
+      <h2>Age and mileage explain most of the price</h2>
+      <p>The gradient-boosting model ranks how much each feature matters. Shuffling a feature and measuring how much worse the predictions get is a direct test of its importance.</p>
+      <p id="imp-note"></p>
+    </header>
+    <div class="figure">
+      <div class="fig-head"><h3>Share of predictive power, by feature</h3></div>
+      <div class="chart" id="c-imp"></div>
+      <details class="tbl"><summary>Show as table</summary><div id="t-imp"></div></details>
+    </div>
+  </section>
+
+  <section class="story">
+    <header>
+      <h2>How value falls over a car's life</h2>
+      <p id="dep-note"></p>
+      <p>Premium brands hold value better at the same age and mileage. Electric cars lose value faster.</p>
+    </header>
+    <div class="figure">
+      <div class="fig-head">
+        <h3 id="dep-title"></h3>
+        <div class="seg" id="dep-mode" role="group" aria-label="Depreciation view" style="width:auto">
+          <button type="button" aria-pressed="true" data-v="same">Same mileage</button>
+          <button type="button" aria-pressed="false" data-v="life">Typical life</button>
+        </div>
+      </div>
+      <div class="legend" id="dep-legend"></div>
+      <div class="chart" id="c-dep"></div>
+      <details class="tbl"><summary>Show as table</summary><div id="t-dep"></div></details>
+    </div>
+  </section>
+
+  <section class="story">
+    <header>
+      <h2>Same car, one thing changed</h2>
+      <p>These effects come from a regression on log price that holds age, mileage, power, fuel, gearbox, colour and brand constant, so each bar isolates a single factor.</p>
+      <p id="fx-note"></p>
+    </header>
+    <div class="two-fig">
+      <div class="figure">
+        <div class="fig-head"><h3>Effect on price, with 95% confidence interval</h3>
+          <div class="legend"><span><i style="background:var(--up)"></i>Raises price</span><span><i style="background:var(--down)"></i>Lowers price</span></div></div>
+        <div class="chart" id="c-fx"></div>
+        <details class="tbl"><summary>Show as table</summary><div id="t-fx"></div></details>
+      </div>
+      <div class="figure">
+        <div class="fig-head"><h3>Value index by mileage, same age and spec (0 km = 100)</h3></div>
+        <div class="chart" id="c-km"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="story">
+    <header>
+      <h2>What the badge is worth</h2>
+      <p>Price difference against a Volkswagen of identical age, mileage, power, fuel and gearbox.</p>
+      <p id="brand-note"></p>
+    </header>
+    <div class="figure">
+      <div class="fig-head"><h3>Brand premium vs Volkswagen at identical spec</h3>
+        <div class="legend"><span><i style="background:var(--up)"></i>Above VW</span><span><i style="background:var(--down)"></i>Below VW</span></div></div>
+      <div class="chart" id="c-brand"></div>
+      <details class="tbl"><summary>Show as table</summary><div id="t-brand"></div></details>
+    </div>
+  </section>
+
+  <section class="story">
+    <header>
+      <h2>How accurate the models are</h2>
+      <p>All three models were scored on the same 20% of listings, which none of them saw during training.</p>
+      <p id="acc-note"></p>
+    </header>
+    <div class="two-fig">
+      <div class="figure tbl-scroll">
+        <div class="fig-head"><h3>Held-out accuracy (11,700 listings)</h3></div>
+        <div id="t-acc"></div>
+      </div>
+      <div class="figure tbl-scroll">
+        <div class="fig-head"><h3>Listings priced 25–45% below the model estimate</h3></div>
+        <p class="muted" style="font-size:13px;margin:0 0 8px" id="deal-note"></p>
+        <div id="t-deals"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="story">
+    <header>
+      <h2>From 60,000 raw listings to a clean dataset</h2>
+      <p>The cleaning rules run in order, and each one is logged, so every removed row can be traced back to its rule.</p>
+    </header>
+    <div class="split">
+      <div class="figure"><div class="fig-head"><h3>Cleaning steps</h3></div><div id="funnel"></div></div>
+      <div class="figure"><div class="fig-head"><h3>Asking-price distribution, clean data (EUR, bin start)</h3></div><div class="chart" id="c-hist"></div></div>
+    </div>
+  </section>
+
+  <footer>
+    <h2>Method and data</h2>
+    <div>
+      <p><b>Data.</b> A 60,000-row sample of the CC0-licensed <a href="https://www.kaggle.com/datasets/wspirat/germany-used-cars-dataset-2023">Germany Used Cars Dataset 2023</a>, collected from AutoScout24 on 24 June 2023. Prices are asking prices, not transaction prices.</p>
+      <p><b>Models.</b> A hedonic OLS regression on log price, with age dummies, a mileage spline, log power and brand and model fixed effects (robust HC1 errors), drives the effect sizes and this page's estimator. A gradient-boosting model with native categorical features gives the accuracy benchmark, the feature importance and the deal flags.</p>
+      <p>Built with Python (pandas, NumPy, scikit-learn). Charts are hand-built SVG, with no chart library. By Ankita Samal, M.Sc. Computer Science, University of Stuttgart.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+const D = __DATA__;
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const eur = v => "€" + Math.round(v).toLocaleString("en-US");
+const num = v => Math.round(v).toLocaleString("en-US");
+const sgn = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function svgFor(id, h) { const box = document.getElementById(id); box.innerHTML = ""; const w = Math.max(280, box.clientWidth);
+  const s = el("svg", { viewBox: `0 0 ${w} ${h}`, height: h, role: "img" }, box); return { s, w, h, box }; }
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+function niceTicks(lo, hi, n = 5) { const step = Math.pow(10, Math.floor(Math.log10((hi - lo) / n))); const err = (hi - lo) / n / step;
+  const m = err >= 7.5 ? 10 : err >= 3.5 ? 5 : err >= 1.5 ? 2 : 1; const st = m * step; const out = [];
+  for (let v = Math.ceil(lo / st) * st; v <= hi + 1e-9; v += st) out.push(+v.toFixed(10)); return out; }
+const tip = $("#tip");
+function showTip(html, ev) { tip.innerHTML = html; tip.style.opacity = 1; const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  tip.style.left = x + "px"; tip.style.top = (ev.clientY + 14) + "px"; }
+function hideTip() { tip.style.opacity = 0; }
+function table(id, cols, rows) { document.getElementById(id).innerHTML = "<table><thead><tr>" + cols.map(c => `<th>${c[0]}</th>`).join("") +
+  "</tr></thead><tbody>" + rows.map(r => "<tr>" + cols.map(c => `<td>${c[1](r)}</td>`).join("") + "</tr>").join("") + "</tbody></table>"; }
+
+/* ---------- generic line chart with crosshair */
+function lineChart(id, { series, xLabel, yFmt, xFmt, h = 300, yMin, yMax, band, xTicks }) {
+  const { s, w } = svgFor(id, h); const m = { l: 46, r: 110, t: 12, b: 34 };
+  const xs = series.flatMap(se => se.data.map(d => d.x)), ys = series.flatMap(se => se.data.map(d => d.y));
+  const x = lin(Math.min(...xs), Math.max(...xs), m.l, w - m.r);
+  const lo = yMin ?? Math.min(...ys), hi = yMax ?? Math.max(...ys); const y = lin(lo, hi, h - m.b, m.t);
+  const g = el("g", { class: "grid" }, s);
+  niceTicks(lo, hi, 5).forEach(t => { el("line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t) }, g);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, s).textContent = yFmt(t); });
+  (xTicks || niceTicks(Math.min(...xs), Math.max(...xs), 7)).forEach(t => el("text", { x: x(t), y: h - m.b + 18, "text-anchor": "middle" }, s).textContent = xFmt(t));
+  if (xLabel) el("text", { x: w - m.r, y: h - 4, "text-anchor": "end" }, s).textContent = xLabel;
+  if (band) { const p = band.map(d => `${x(d.x)},${y(d.hi)}`).concat([...band].reverse().map(d => `${x(d.x)},${y(d.lo)}`));
+    el("polygon", { points: p.join(" "), fill: css("--band") }, s); }
+  const lastY = [];
+  series.forEach(se => { el("path", { d: se.data.map((d, i) => (i ? "L" : "M") + x(d.x) + "," + y(d.y)).join(""), fill: "none",
+      stroke: se.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-dasharray": se.dash || "" }, s);
+    const e = se.data[se.data.length - 1]; let ly = y(e.y); lastY.forEach(v => { if (Math.abs(v - ly) < 15) ly = v + (ly >= v ? 15 : -15); }); lastY.push(ly);
+    el("circle", { cx: x(e.x), cy: y(e.y), r: 4, fill: se.color, stroke: css("--panel"), "stroke-width": 2 }, s);
+    const t = el("text", { x: x(e.x) + 8, y: ly + 4, class: "lab" }, s); t.textContent = se.name + " " + yFmt(e.y); });
+  // crosshair
+  const ch = el("line", { y1: m.t, y2: h - m.b, stroke: css("--ink-3"), "stroke-dasharray": "3 3", opacity: 0 }, s);
+  const dots = series.map(se => el("circle", { r: 4.5, fill: se.color, stroke: css("--panel"), "stroke-width": 2, opacity: 0 }, s));
+  const hit = el("rect", { x: m.l, y: m.t, width: w - m.l - m.r, height: h - m.t - m.b, fill: "transparent" }, s);
+  const allX = [...new Set(xs)].sort((a, b) => a - b);
+  function move(ev) { const r = s.getBoundingClientRect(); const px = (ev.clientX - r.left) * (w / r.width);
+    const xv = allX.reduce((a, b) => Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a); ch.setAttribute("x1", x(xv)); ch.setAttribute("x2", x(xv)); ch.setAttribute("opacity", 1);
+    let html = `<b>${xFmt(xv, true)}</b>`; series.forEach((se, i) => { const d = se.data.find(d => d.x === xv);
+      if (d) { dots[i].setAttribute("cx", x(d.x)); dots[i].setAttribute("cy", y(d.y)); dots[i].setAttribute("opacity", 1); html += `<br>${se.name}: <b>${yFmt(d.y, true)}</b>${d.note ? " " + d.note : ""}`; }
+      else dots[i].setAttribute("opacity", 0); }); showTip(html, ev); }
+  hit.addEventListener("pointermove", move); hit.addEventListener("pointerleave", () => { hideTip(); ch.setAttribute("opacity", 0); dots.forEach(d => d.setAttribute("opacity", 0)); });
+}
+
+/* ---------- horizontal bars (single series) */
+function hBars(id, rows, { fmt, color }) {
+  const bh = 22, gap = 12, m = { l: 140, r: 60, t: 4 }; const h = m.t + rows.length * (bh + gap);
+  const { s, w } = svgFor(id, h); const max = Math.max(...rows.map(r => r.v)); const x = lin(0, max, m.l, w - m.r);
+  rows.forEach((r, i) => { const yy = m.t + i * (bh + gap); const bw = Math.max(2, x(r.v) - m.l);
+    el("text", { x: m.l - 10, y: yy + bh / 2 + 4, "text-anchor": "end", class: i < 3 ? "lab" : "" }, s).textContent = r.k;
+    el("path", { d: `M${m.l},${yy}h${bw - 4}a4,4 0 0 1 4,4v${bh - 8}a4,4 0 0 1 -4,4h${-(bw - 4)}z`, fill: color }, s);
+    el("text", { x: m.l + bw + 8, y: yy + bh / 2 + 4, class: "lab" }, s).textContent = fmt(r.v);
+    const hit = el("rect", { x: 0, y: yy - gap / 2, width: w, height: bh + gap, fill: "transparent" }, s);
+    hit.addEventListener("pointermove", ev => showTip(`<b>${r.k}</b><br>${fmt(r.v)} of predictive power`, ev)); hit.addEventListener("pointerleave", hideTip); });
+  el("line", { x1: m.l, x2: m.l, y1: 0, y2: h, class: "zero", stroke: css("--ink-3") }, s);
+}
+
+/* ---------- diverging dot + whisker */
+function dotWhisker(id, rows, { label = r => r.factor, tipExtra = () => "" } = {}) {
+  const rh = 30, m = { l: 210, r: 60, t: 22, b: 8 }; const h = m.t + rows.length * rh + m.b;
+  const { s, w } = svgFor(id, h); const lo = Math.min(0, ...rows.map(r => r.ci_low)), hi = Math.max(0, ...rows.map(r => r.ci_high));
+  const x = lin(lo, hi, m.l + (lo < 0 ? 58 : 8), w - m.r);
+  niceTicks(lo, hi, 6).forEach(t => { el("line", { x1: x(t), x2: x(t), y1: m.t - 6, y2: h - m.b, stroke: css("--grid") }, s);
+    el("text", { x: x(t), y: 12, "text-anchor": "middle" }, s).textContent = (t > 0 ? "+" : "") + t + "%"; });
+  el("line", { x1: x(0), x2: x(0), y1: m.t - 6, y2: h - m.b, stroke: css("--ink-3") }, s);
+  rows.forEach((r, i) => { const yy = m.t + i * rh + rh / 2; const c = r.effect_pct >= 0 ? css("--up") : css("--down");
+    el("text", { x: m.l - 12, y: yy + 4, "text-anchor": "end", class: "lab" }, s).textContent = label(r);
+    el("line", { x1: x(0), x2: x(r.effect_pct), y1: yy, y2: yy, stroke: c, "stroke-width": 2, opacity: .35 }, s);
+    el("line", { x1: x(r.ci_low), x2: x(r.ci_high), y1: yy, y2: yy, stroke: c, "stroke-width": 2 }, s);
+    el("circle", { cx: x(r.effect_pct), cy: yy, r: 5.5, fill: c, stroke: css("--panel"), "stroke-width": 2 }, s);
+    el("text", { x: r.effect_pct >= 0 ? Math.max(x(r.ci_high), x(r.effect_pct)) + 10 : Math.min(x(r.ci_low), x(r.effect_pct)) - 10, y: yy + 4,
+      "text-anchor": r.effect_pct >= 0 ? "start" : "end", class: "lab" }, s).textContent = sgn(r.effect_pct);
+    const hit = el("rect", { x: 0, y: yy - rh / 2, width: w, height: rh, fill: "transparent" }, s);
+    hit.addEventListener("pointermove", ev => showTip(`<b>${label(r)}</b><br>Effect: <b>${sgn(r.effect_pct)}</b><br>95% CI: ${sgn(r.ci_low)} to ${sgn(r.ci_high)}${tipExtra(r)}`, ev));
+    hit.addEventListener("pointerleave", hideTip); });
+}
+
+/* ---------- columns */
+function columns(id, rows, { h = 240 }) {
+  const m = { l: 44, r: 8, t: 22, b: 30 }; const { s, w } = svgFor(id, h); const max = Math.max(...rows.map(r => r.n));
+  const y = lin(0, max, h - m.b, m.t); const slot = (w - m.l - m.r) / rows.length; const bw = Math.min(24, slot * .7);
+  niceTicks(0, max, 4).forEach(t => { el("line", { x1: m.l, x2: w - m.r, y1: y(t), y2: y(t), stroke: css("--grid") }, s);
+    el("text", { x: m.l - 8, y: y(t) + 4, "text-anchor": "end" }, s).textContent = num(t); });
+  const peak = rows.reduce((a, b) => b.n > a.n ? b : a);
+  rows.forEach((r, i) => { const cx = m.l + slot * i + slot / 2; const top = y(r.n), bh = h - m.b - top;
+    el("path", { d: `M${cx - bw / 2},${h - m.b}v${-(bh - 4)}a4,4 0 0 1 4,-4h${bw - 8}a4,4 0 0 1 4,4v${bh - 4}z`, fill: css("--s1") }, s);
+    el("text", { x: cx, y: h - m.b + 16, "text-anchor": "middle" }, s).textContent = r.bin.replace(/–.*$/, "k").replace("kk", "k");
+    if (r === peak) el("text", { x: cx, y: top - 6, "text-anchor": "middle", class: "lab" }, s).textContent = num(r.n);
+    const hit = el("rect", { x: cx - slot / 2, y: m.t, width: slot, height: h - m.t - m.b, fill: "transparent" }, s);
+    hit.addEventListener("pointermove", ev => showTip(`<b>€${r.bin}</b><br>${num(r.n)} listings`, ev)); hit.addEventListener("pointerleave", hideTip); });
+}
+
+/* ================= estimator (hedonic OLS, runs in the browser) */
+const E = D.estimator; const FUELS = ["Petrol", "Diesel", "Hybrid", "Electric"]; const GEARS = ["Manual", "Automatic"];
+const state = { brand: "Volkswagen", model: "Golf", year: 2019, km: 60000, ps: 130, fuel: "Petrol", gear: "Manual" };
+function predict(st, age, km) {
+  const a = Math.max(0, Math.min(20, Math.floor(age)));
+  let lp = E.const + (a ? E.age[a] : 0) + E.km_lin * km / 1e4 + E.log_ps * Math.log(st.ps);
+  E.knots.forEach((k, i) => lp += E.km_k[i] * Math.max(0, km - k * 1000) / 1e4);
+  if (st.fuel !== "Petrol") lp += E.fuel[st.fuel] || 0;
+  if (st.gear === "Automatic") lp += E.automatic;
+  const b = E.brand[st.brand] !== undefined ? st.brand : (st.brand === "Volkswagen" ? null : "Other brands"); if (b) lp += E.brand[b];
+  lp += E.model[st.brand + "|" + st.model] || 0;
+  if (E.premium.includes(st.brand)) lp += E.age_x_premium * Math.min(age, 20);
+  if (st.fuel === "Electric") lp += E.age_x_electric * Math.min(age, 20);
+  return Math.exp(lp) * E.smear;
+}
+const brands = Object.keys(D.catalog).filter(b => b !== "Other brands").sort();
+$("#f-brand").innerHTML = brands.map(b => `<option>${b}</option>`).join("");
+function fillModels() { $("#f-model").innerHTML = D.catalog[state.brand].map(m => `<option>${m}</option>`).join(""); }
+function seg(id, opts, key) { const box = document.getElementById(id); box.innerHTML = opts.map(o => `<button type="button" data-v="${o}">${o}</button>`).join("");
+  box.onclick = e => { const v = e.target.dataset.v; if (!v) return; state[key] = v; render(); }; }
+seg("f-fuel", FUELS, "fuel"); seg("f-gear", GEARS, "gear");
+function applyTypical() { const t = D.typical[state.brand + "|" + state.model]; if (!t) return;
+  state.ps = Math.min(500, Math.max(60, Math.round(t.ps / 5) * 5)); state.km = Math.min(250000, Math.round(t.km / 2500) * 2500);
+  state.year = Math.max(2005, Math.min(2023, 2023 - t.age)); state.fuel = FUELS.includes(t.fuel) ? t.fuel : "Petrol"; state.gear = t.trans; }
+$("#f-brand").onchange = e => { state.brand = e.target.value; fillModels(); state.model = $("#f-model").value; applyTypical(); render(); };
+$("#f-model").onchange = e => { state.model = e.target.value; applyTypical(); render(); };
+["year", "km", "ps"].forEach(k => $("#f-" + k).oninput = e => { state[k] = +e.target.value; render(); });
+const MEDIAN_APE = D.model_comparison.find(m => m.model.startsWith("Hedonic")).median_APE_pct / 100;
+function render() {
+  $("#f-brand").value = state.brand; $("#f-model").value = state.model;
+  $("#f-year").value = state.year; $("#f-km").value = state.km; $("#f-ps").value = state.ps;
+  $("#o-year").textContent = state.year; $("#o-km").textContent = num(state.km) + " km"; $("#o-ps").textContent = state.ps + " PS";
+  document.querySelectorAll("#f-fuel button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.fuel));
+  document.querySelectorAll("#f-gear button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === state.gear));
+  const age = 2023 - state.year; const p = predict(state, age, state.km);
+  $("#plate").textContent = `${state.brand} ${state.model}`.toUpperCase();
+  $("#price").innerHTML = eur(p).replace("€", "") + "<small>EUR</small>";
+  $("#range").innerHTML = `Typical market range <b>${eur(p * (1 - MEDIAN_APE))} – ${eur(p * (1 + MEDIAN_APE))}</b>, based on the model's median error of ±${(MEDIAN_APE * 100).toFixed(0)}%.`;
+  const alt = (o) => predict({ ...state, ...o }, o.age ?? age, o.km ?? state.km);
+  const dAuto = state.gear === "Manual" ? alt({ gear: "Automatic" }) - p : p - alt({ gear: "Manual" });
+  const dKm = alt({ km: state.km + 10000 }) - p, dYear = alt({ age: age + 1 }) - p;
+  $("#why").innerHTML = `<span>+10,000 km <b>${eur(dKm).replace("€-", "−€")}</b></span><span>One year older <b>${eur(dYear).replace("€-", "−€")}</b></span><span>Automatic gearbox <b>+${eur(dAuto)}</b></span>`;
+  const proj = [0, 1, 2, 3, 4, 5].map(t => ({ x: 2023 + t, y: predict(state, age + t, state.km + t * 13000) }));
+  lineChart("c-proj", { series: [{ name: "", data: proj, color: css("--plate") }], yFmt: v => eur(v), xFmt: (v) => String(v), h: 190,
+    yMin: 0, yMax: Math.max(...proj.map(d => d.y)) * 1.1, xTicks: proj.map(d => d.x) });
+}
+fillModels(); applyTypical(); render();
+
+/* ================= static stories */
+const O = D.overview;
+$("#sub").textContent = `${num(O.listings)} AutoScout24 listings from ${O.snapshot}, cleaned, modelled and explained. Asking prices across ${O.brands} brands and ${num(O.models)} models.`;
+$("#facts").innerHTML = [[eur(O.median_price), "median asking price"], [O.median_age + " years", "median age"],
+  [num(O.median_km) + " km", "median mileage"], [O.automatic_share + "%", "automatic gearbox"]].map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+
+const imp = D.importance;
+$("#imp-note").innerHTML = `<strong>${imp[0].feature}, ${imp[1].feature.toLowerCase()} and ${imp[2].feature.toLowerCase()}</strong> account for ${(imp[0].share_pct + imp[1].share_pct + imp[2].share_pct).toFixed(0)}% of the model's predictive power. Colour barely matters (${imp.find(i => i.feature === "Colour").share_pct}%).`;
+table("t-imp", [["Feature", r => r.feature], ["Share", r => r.share_pct + "%"]], imp);
+
+const dep = D.depreciation; let depMode = "same";
+function drawDep() {
+  const life = dep.typical_life;
+  if (depMode === "same") {
+    $("#dep-title").textContent = "Value index by age, same mileage and spec (new = 100)";
+    const series = [{ name: "Premium", data: dep.premium.map(d => ({ x: d.age, y: d.index })), color: css("--s2") },
+      { name: "Volume", data: dep.volume.map(d => ({ x: d.age, y: d.index })), color: css("--s1") },
+      { name: "Electric", data: dep.electric.map(d => ({ x: d.age, y: d.index })), color: css("--s3") }];
+    $("#dep-legend").innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${s.name}${s.name === "Volume" ? " brands, 95% CI shaded" : s.name === "Premium" ? " brands" : " cars"}</span>`).join("");
+    lineChart("c-dep", { series, band: dep.volume.map(d => ({ x: d.age, lo: d.lo, hi: d.hi })), yFmt: v => v.toFixed(0), xFmt: (v, t) => t ? `Age ${v} years` : v + "y", yMin: 30, yMax: 102 });
+    table("t-dep", [["Age", r => r.age], ["Volume", r => r.index], ["Premium", r => dep.premium[r.age].index], ["Electric", r => dep.electric[r.age]?.index ?? "–"]], dep.volume);
+  } else {
+    $("#dep-title").textContent = "Value index for a typical car, as age and mileage both accumulate (new = 100)";
+    const series = [{ name: "Typical car", data: life.map(d => ({ x: d.age, y: d.index, note: `(${num(d.km)} km)` })), color: css("--s1") }];
+    $("#dep-legend").innerHTML = `<span><i style="background:${css("--s1")}"></i>Volume-brand petrol car with the median mileage for its age</span>`;
+    lineChart("c-dep", { series, yFmt: v => v.toFixed(0), xFmt: (v, t) => t ? `Age ${v} years` : v + "y", yMin: 0, yMax: 102 });
+    table("t-dep", [["Age", r => r.age], ["Median km", r => num(r.km)], ["Value index", r => r.index]], life);
+  }
+}
+document.querySelectorAll("#dep-mode button").forEach(b => b.onclick = () => { depMode = b.dataset.v;
+  document.querySelectorAll("#dep-mode button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawDep(); });
+const v5 = dep.volume[5].index, l5 = dep.typical_life[5].index, l10 = dep.typical_life[10].index;
+$("#dep-note").innerHTML = `Holding mileage fixed, age alone takes a car to <strong>${v5.toFixed(0)}% of its value after five years</strong>. Add the mileage a typical car builds up, and it keeps ${l5.toFixed(0)}% after five years and ${l10.toFixed(0)}% after ten.`;
+
+const fx = D.effects; const f = n => fx.find(r => r.factor.startsWith(n));
+$("#fx-note").innerHTML = `An automatic adds <strong>${sgn(f("Automatic").effect_pct)}</strong>. Every 10% more horsepower adds ${sgn(f("+10% horse").effect_pct)}, and every extra 10,000 km takes off ${sgn(f("+10,000").effect_pct).replace("−", "")}.`;
+const fxRows = [...fx].sort((a, b) => b.effect_pct - a.effect_pct);
+table("t-fx", [["Factor", r => r.factor], ["Effect", r => sgn(r.effect_pct)], ["95% CI", r => `${sgn(r.ci_low)} to ${sgn(r.ci_high)}`]], fxRows);
+
+const br = [...D.brand_effects].sort((a, b) => b.effect_pct - a.effect_pct);
+const merc = br.find(b => b.factor === "Mercedes-Benz"), bmw = br.find(b => b.factor === "BMW"), por = br.find(b => b.factor === "Porsche");
+$("#brand-note").innerHTML = `Once power is held constant, much of the "premium" disappears. <strong>A Mercedes-Benz prices like a VW of the same spec (${sgn(merc.effect_pct)})</strong>, and a BMW comes in ${sgn(bmw.effect_pct)}. Porsche is the exception at ${sgn(por.effect_pct)}. Buyers pay mainly for horsepower, not the badge.`;
+table("t-brand", [["Brand", r => r.factor], ["vs VW", r => sgn(r.effect_pct)], ["95% CI", r => `${sgn(r.ci_low)} to ${sgn(r.ci_high)}`], ["Listings", r => num(r.n)]], br);
+
+const mc = D.model_comparison; const gb = mc[2], base = mc[0];
+$("#acc-note").innerHTML = `Gradient boosting gets <strong>half of its estimates within ±${gb.median_APE_pct}%</strong> of the asking price (R² ${gb.R2}). The naive baseline only manages ±${base.median_APE_pct}%.`;
+const maxApe = Math.max(...mc.map(m => m.median_APE_pct));
+table("t-acc", [["Model", r => r.model], ["Median error", r => `<span class="bar-cell" style="width:${r.median_APE_pct / maxApe * 90}px"></span>±${r.median_APE_pct}%`],
+  ["MAPE", r => r.MAPE_pct + "%"], ["MAE", r => eur(r.MAE_eur)], ["R²", r => r.R2.toFixed(3)]], mc);
+$("#deal-note").textContent = `${D.deal_flag_share_pct}% of held-out listings ask at least 25% less than the estimate. These are candidates to check, not guaranteed bargains: the data has no information on accident damage or service history. Cars above 300 PS are left out, because the model tends to over-value rare performance cars.`;
+table("t-deals", [["Car", r => r.car], ["Year", r => r.year], ["km", r => num(r.km)], ["PS", r => r.ps], ["Asking", r => eur(r.price)],
+  ["Estimate", r => eur(r.estimate)], ["Below", r => `<span class="good">−${r.below_pct}%</span>`]], D.deals.slice(0, 8));
+
+const Q = D.quality; const steps = [["Raw listings", Q.rows_raw, ""], ["Misaligned rows (scraper shifted columns)", -Q.shifted_rows_removed],
+  ["Missing price, power, mileage or date", -Q.missing_required_removed], ...Object.entries(Q.rule_violations_removed).filter(([, v]) => v).map(([k, v]) => [k.replace(/_/g, " ").replace(/^\w/, c => c.toUpperCase()), -v]),
+  ["Duplicate listings", -Q.duplicates_removed], ["Clean listings", Q.rows_clean]];
+$("#funnel").innerHTML = steps.map(([k, v], i) => `<div class="funnel-step"><span class="n">${i + 1}</span><span>${k}</span><span class="v">${v < 0 ? "−" + num(-v) : num(v)}</span></div>`).join("") +
+  `<p class="muted" style="font-size:13px;margin:10px 0 0">${(Q.share_kept * 100).toFixed(1)}% of rows kept.</p>`;
+
+function drawAll() {
+  hBars("c-imp", imp.map(i => ({ k: i.feature, v: i.share_pct })), { fmt: v => v.toFixed(1) + "%", color: css("--s1") });
+  drawDep();
+  dotWhisker("c-fx", fxRows);
+  lineChart("c-km", { series: [{ name: "", data: D.mileage_curve.map(d => ({ x: d.km, y: d.index })), color: css("--s1") }], yFmt: v => v.toFixed(0),
+    xFmt: (v, t) => t ? num(v * 1000) + " km" : v + "k", yMin: 30, yMax: 102, h: 230 });
+  dotWhisker("c-brand", br, { tipExtra: r => `<br>${num(r.n)} listings` });
+  columns("c-hist", D.price_hist, { h: 380 });
+  render();
+}
+drawAll();
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+const tb = $("#theme"); function themeLabel() { const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; tb.textContent = dark ? "Light mode" : "Dark mode"; }
+tb.onclick = () => { const dark = tb.textContent === "Dark mode"; document.documentElement.dataset.theme = dark ? "dark" : "light"; themeLabel(); drawAll(); };
+themeLabel();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+factor,effect_pct,ci_low,ci_high
+Automatic vs manual,6.6,5.9,7.3
++10% horsepower,8.0,7.9,8.1
+"+10,000 km (at 60,000 km)",-3.7,-3.9,-3.5
+Diesel vs petrol,17.0,16.3,17.8
+Hybrid vs petrol,0.5,-0.6,1.5
+Electric vs petrol (new),5.1,2.8,7.4
+"Premium brand, per year of age",1.4,1.2,1.6
+"Electric, per year of age",-1.6,-2.4,-0.9
+silver,-0.9,-1.8,0.0
+blue,-0.3,-1.2,0.6
+grey,0.8,0.1,1.5
+red,2.0,1.0,3.0
+orange,2.1,0.5,3.9
+gold,2.1,-2.6,7.1
+yellow,2.6,-0.5,5.7
+white,3.1,2.4,3.8
+brown,3.6,2.1,5.1
+green,4.7,1.9,7.4
+bronze,5.4,0.4,10.7
+beige,6.8,4.1,9.5

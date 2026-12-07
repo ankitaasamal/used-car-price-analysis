@@ -1,0 +1,15 @@
+{
+  "rows_raw": 60000,
+  "shifted_rows_removed": 45,
+  "missing_required_removed": 50,
+  "rule_violations_removed": {
+    "price_out_of_range (<500 or >300k EUR)": 169,
+    "power_implausible (<40 or >800 PS)": 25,
+    "mileage_implausible (>500k km)": 31,
+    "age_negative_or_pre_1995": 0,
+    "new_car_with_high_km (age<1y, >50k km)": 1
+  },
+  "duplicates_removed": 678,
+  "rows_clean": 58719,
+  "share_kept": 0.9787
+}

@@ -1,0 +1,4 @@
+model,MAE_eur,MAPE_pct,median_APE_pct,R2
+Baseline: brand × age median,7941,33.3,23.1,0.467
+Hedonic regression (OLS),4375,19.0,11.3,0.787
+Gradient boosting,3497,15.7,9.2,0.882
